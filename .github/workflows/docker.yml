@@ -1,44 +1,117 @@
-name: Build and publish Docker image
+
+name: Build and Publish ARM64 Docker Image
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish this build as a GitHub Release'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: 1dok/ysp-yan
 
 jobs:
-  build:
+  build-and-push:
+    name: Build and Push ARM64 Docker Image
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
         with:
-          registry: ghcr.io
+          registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata
+      - name: Generate image tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=latest
-            type=sha
+            type=sha,prefix=sha-
 
-      - name: Build and push
-        uses: docker/build-push-action@v6
+      - name: Build and Push ARM64 Docker Image
+        uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./Dockerfile.rust
-          platforms: linux/amd64,linux/arm64
+          file: ./Dockerfile
+          platforms: linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  publish-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: build-and-push
+
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Generate release date
+        id: version
+        run: |
+          echo "date=$(TZ=Asia/Shanghai date +'%Y%m%d')" >> "$GITHUB_OUTPUT"
+
+      - name: Check release tag
+        run: |
+          TAG="arm64-${{ steps.version.outputs.date }}"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Error: Tag $TAG already exists."
+            echo "Please check the existing Release before publishing again."
+            exit 1
+          else
+            STATUS=$?
+            if [ "$STATUS" -ne 2 ]; then
+              echo "Error: Unable to check the remote Git tag."
+              exit "$STATUS"
+            fi
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arm64-${{ steps.version.outputs.date }}
+          target_commitish: ${{ github.sha }}
+          name: YSP-YAN ARM64 ${{ steps.version.outputs.date }}
+          body: |
+            ## YSP-YAN ARM64 Docker Image
+
+            - Architecture: linux/arm64
+            - Source branch: arm64-deploy
+            - Source commit: ${{ github.sha }}
+            - HTTP port: 8787
+
+            Docker image: ghcr.io/1dok/ysp-yan:latest
+          generate_release_notes: true
+          make_latest: true
