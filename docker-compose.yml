@@ -1,0 +1,27 @@
+
+services:
+  ysp-yan:
+    image: ghcr.io/1dok/ysp-yan:latest
+    container_name: ysp-yan
+    restart: unless-stopped
+
+    network_mode: host
+
+    volumes:
+      - ./data:/data
+
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8787"
+      - --channels
+      - /data
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    stop_grace_period: 15s
