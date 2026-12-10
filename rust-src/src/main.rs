@@ -308,7 +308,7 @@ async fn live_playlist(
         }
     }
 }
-                  
+
 async fn segment(
     State(state): State<AppState>,
     Path((ch, file)): Path<(String, String)>,
@@ -366,6 +366,7 @@ async fn segment(
         }
     }
 }
+
 fn strip_suffix<'a>(value: &'a str, suffix: &str) -> Option<&'a str> {
     value.strip_suffix(suffix).filter(|value| !value.is_empty())
 }
