@@ -4,13 +4,13 @@
 
 ## 接口
 
-| 路由 | 说明 |路由 |
-|---|---|---|
-| `/list.m3u` | 订阅清单 |`/list.m3u` |
-| `/live/<ch>.m3u8` | 频道播放列表 |`/live/<ch>.m3u8` |
-| `/segment/<ch>/<id>.ts` | 切片 | `/segment/<ch>/<id>.ts` |
-| `/channels` | 频道表（JSON） | `/channels` 
-| `/health` | 健康检查 | `/health` 
+| 说明 |路由 |
+|---|---|
+| 订阅清单 |`/list.m3u` |
+| 频道播放列表 |`/live/<ch>.m3u8` |
+| 切片 | `/segment/<ch>/<id>.ts` |
+| 频道表（JSON） | `/channels` 
+| 健康检查 | `/health` 
 
 ## Docker
 
