@@ -368,9 +368,13 @@ async fn segment(
             )
         }
     };
-    let Some(channel) = directory.resolve_ch(&ch) else {
-        return Redirect::temporary(NOTICE_URL).into_response();
-    };
+let Some(channel) = directory.resolve_ch(&ch) else {
+    return json_status(
+        StatusCode::NOT_FOUND,
+        serde_json::json!({ "ok": false, "error": "channel not found" }),
+    );
+};
+
     match state.media.segment(&channel, id).await {
         Ok(body) => {
             let mut response = body.into_response();
