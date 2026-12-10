@@ -311,14 +311,20 @@ async fn live_playlist(
     }
     let directory = match load_channels(&state) {
         Ok(value) => value,
-        Err(error) => return temporary_notice(&state, ch, error).await,
+        Err(error) => {
+            warn!(channel = %ch, error = %error, "failed to load channels");
+            return json_status(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                serde_json::json!({ "ok": false, "error": error.to_string() }),
+            );
+        }
     };
     let Some(channel) = directory.resolve_ch(&ch) else {
-        return Redirect::temporary(NOTICE_URL).into_response();
+        return json_status(
+            StatusCode::NOT_FOUND,
+            serde_json::json!({ "ok": false, "error": "channel not found" }),
+        );
     };
-    if notice_cached(&state, &channel.ch).await {
-        return Redirect::temporary(NOTICE_URL).into_response();
-    }
     match state
         .media
         .local_ts_playlist(&channel, &headers, &uri)
@@ -329,7 +335,13 @@ async fn live_playlist(
             "application/vnd.apple.mpegurl; charset=utf-8",
             text,
         ),
-        Err(error) => temporary_notice(&state, &channel.ch, error).await,
+        Err(error) => {
+            warn!(channel = %channel.ch, error = %error, "failed to build live playlist");
+            json_status(
+                StatusCode::BAD_GATEWAY,
+                serde_json::json!({ "ok": false, "error": error.to_string() }),
+            )
+        }
     }
 }
 
