@@ -327,7 +327,7 @@ async fn segment(
         Ok(value) => value,
         Err(error) => {
             return json_status(
-                StatusCode::BAD_GATEWAY,
+                StatusCode::INTERNAL_SERVER_ERROR,
                 serde_json::json!({ "ok": false, "error": error.to_string() }),
             )
         }
