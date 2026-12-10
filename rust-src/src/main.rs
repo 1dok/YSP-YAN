@@ -81,7 +81,6 @@ struct Health {
     mode: &'static str,
     stats: Stats,
     channels: ChannelHealth,
-    notice: NoticeHealth,
     api_flow: flow::FlowSnapshot,
     routes: Vec<&'static str>,
 }
